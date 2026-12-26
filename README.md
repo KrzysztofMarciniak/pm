@@ -7,6 +7,8 @@ normal system compiler drivers: `cc` for C and `c++` for C++.
 
 ![pm](PM.png)
 
+## C23 Real Example
+[example](EXAMPLE.md)
 
 ## Recommended setups
 

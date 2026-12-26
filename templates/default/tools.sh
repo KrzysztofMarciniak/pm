@@ -46,11 +46,13 @@ case "$cmd" in
       set -u
     fi
 @@end@@
+    # -isystem, so that findings inside dependencies are not reported
+    flags=$(printf ' %s' "${CPPFLAGS:-}" | sed 's/ -I/ -isystem /g')
     status=0
     for f in src/*.@@SRC_EXT@@; do
       # shellcheck disable=SC2086
       $cc --analyze -Xclang -analyzer-werror -Xclang -analyzer-output=text \
-        -std=@@STD@@ -Iinclude ${CPPFLAGS:-} -o /dev/null "$f" || status=1
+        -std=@@STD@@ -Iinclude $flags -o /dev/null "$f" || status=1
     done
     exit "$status"
     ;;

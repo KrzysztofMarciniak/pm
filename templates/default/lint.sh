@@ -16,7 +16,12 @@ if [ -z "$FILES" ]; then
 fi
 
 status=0
-if [ -f compile_commands.json ]; then
+if [ -f build/compile_commands.json ]; then
+  # -p build, because -p . would pick up compile_flags.txt first
+  for f in $FILES; do
+    clang-tidy -p build "$f" || status=1
+  done
+elif [ -f compile_commands.json ]; then
   for f in $FILES; do
     clang-tidy -p . "$f" || status=1
   done
