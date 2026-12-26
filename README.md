@@ -8,6 +8,224 @@ normal system compiler drivers: `cc` for C and `c++` for C++.
 ![pm](PM.png)
 
 
+## Recommended setups
+
+After [installing PM](#1-build-and-install-pm), pick a setup. `-y` turns every tool on
+unless you pass the matching `--no-...` option.
+
+The pre-commit commands replace any existing `.git/hooks/pre-commit`. A commit
+is stopped if any step fails. Stage all changes first,
+because the formatting check also fails on unstaged edits.
+
+### Modern C (C23)
+
+CMake, cmocka, Conan, Doxygen, flawfinder, Clang Static Analyzer, Valgrind,
+clang-format, clang-tidy and CI.
+
+**Requirements**
+
+A C23 compiler, CMake 3.21+ and Conan 2. On Debian or Ubuntu:
+
+```sh
+sudo apt install build-essential cmake libcmocka-dev doxygen flawfinder \
+  valgrind clang clang-format clang-tidy pipx
+pipx install conan
+```
+
+**Create**
+
+```sh
+pm -y --lang=c --std=c23 --build=cmake --test=cmocka myproject
+cd myproject
+```
+
+**Compile**
+
+```sh
+cmake -B build
+cmake --build build
+ctest --test-dir build
+```
+
+**Clean**
+
+```sh
+rm -rf build .conan docs/api compile_commands.json
+```
+
+**Pre-commit hook**
+
+```sh
+git init
+echo '#!/bin/sh
+set -e
+scripts/format.sh
+git diff --exit-code
+cmake -B build
+cmake --build build
+ctest --test-dir build
+scripts/lint.sh
+scripts/tools.sh flawfinder
+scripts/tools.sh analyze
+scripts/tools.sh valgrind' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```
+
+### Simple C (C99)
+
+Just a compiler, `make` and clang-format.
+
+**Requirements**
+
+A C99 compiler, `make` and clang-format. On Debian or Ubuntu:
+
+```sh
+sudo apt install build-essential clang-format
+```
+
+**Create**
+
+```sh
+pm -y --lang=c --std=c99 --no-conan --no-doxygen --no-flawfinder \
+  --no-analyzer --no-valgrind --no-ci myproject
+cd myproject
+```
+
+**Compile**
+
+```sh
+make
+```
+
+**Clean**
+
+```sh
+make clean
+```
+
+**Pre-commit hook**
+
+```sh
+git init
+echo '#!/bin/sh
+set -e
+scripts/format.sh
+git diff --exit-code
+make' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```
+
+### Modern C++ (C++23)
+
+CMake, doctest, Conan, Doxygen, flawfinder, Clang Static Analyzer, Valgrind,
+clang-format, clang-tidy and CI.
+
+**Requirements**
+
+A C++23 compiler, CMake 3.20+ and Conan 2. On Debian or Ubuntu:
+
+```sh
+sudo apt install build-essential cmake doctest-dev doxygen flawfinder \
+  valgrind clang clang-format clang-tidy pipx
+pipx install conan
+```
+
+**Create**
+
+```sh
+pm -y --lang=c++ --std=c++23 --build=cmake --test=doctest myproject
+cd myproject
+```
+
+**Compile**
+
+```sh
+cmake -B build
+cmake --build build
+ctest --test-dir build
+```
+
+**Clean**
+
+```sh
+rm -rf build .conan docs/api compile_commands.json
+```
+
+**Pre-commit hook**
+
+```sh
+git init
+echo '#!/bin/sh
+set -e
+scripts/format.sh
+git diff --exit-code
+cmake -B build
+cmake --build build
+ctest --test-dir build
+scripts/lint.sh
+scripts/tools.sh flawfinder
+scripts/tools.sh analyze
+scripts/tools.sh valgrind' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```
+
+### Simple C++ (C++11)
+
+Just a compiler, `make` and clang-format.
+
+**Requirements**
+
+A C++11 compiler, `make` and clang-format. On Debian or Ubuntu:
+
+```sh
+sudo apt install build-essential clang-format
+```
+
+**Create**
+
+```sh
+pm -y --lang=c++ --std=c++11 --no-conan --no-doxygen --no-flawfinder \
+  --no-analyzer --no-valgrind --no-ci myproject
+cd myproject
+```
+
+**Compile**
+
+```sh
+make
+```
+
+**Clean**
+
+```sh
+make clean
+```
+
+**Pre-commit hook**
+
+```sh
+git init
+echo '#!/bin/sh
+set -e
+scripts/format.sh
+git diff --exit-code
+make' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```
+
+### Using Conan dependencies
+
+In a modern setup, add packages under `[requires]` in `conanfile.txt` and add
+the matching `find_package()` and `target_link_libraries()` lines to
+`CMakeLists.txt`. Then build with:
+
+```sh
+scripts/tools.sh deps
+cmake -B build -DCMAKE_TOOLCHAIN_FILE=.conan/conan_toolchain.cmake \
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+```
+
 ## 1. Build and install PM
 
 Requirements: a POSIX-like system, a C99 compiler, and `make`. Optional
@@ -116,12 +334,27 @@ Main options:
 | `--test` | C: `none`, `Unity`, `cmocka`, `criterion`; C++: `none`, `Catch2`, `GoogleTest`, `doctest` |
 | `--ci` / `--no-ci` | Include or omit the GitHub Actions workflow |
 | `--lint` / `--no-lint` | Include or omit formatting/lint helper files |
+| `--conan` / `--no-conan` | Include or omit Conan dependency support |
+| `--doxygen` / `--no-doxygen` | Include or omit Doxygen docs |
+| `--flawfinder` / `--no-flawfinder` | Include or omit the flawfinder scan |
+| `--analyzer` / `--no-analyzer` | Include or omit the Clang Static Analyzer |
+| `--valgrind` / `--no-valgrind` | Include or omit the Valgrind memory check |
 | `--template FILE` | Load a custom template pack (same as `PM_TEMPLATE=FILE`) |
 
 PM discovers `cc` for C and `c++` for C++. Other compatible compiler drivers
 can be selected explicitly with `--cc=clang` or `--cc=/path/to/compiler`. A
 compiler in `/usr/local/bin` takes precedence over `$PATH`; set `PM_PREFIX` to
 change the prefix searched first.
+
+### Tools in generated projects
+
+```sh
+scripts/tools.sh deps        # Conan; add packages to conanfile.txt first
+scripts/tools.sh docs        # Doxygen, output in docs/api/
+scripts/tools.sh flawfinder
+scripts/tools.sh analyze     # Clang Static Analyzer
+scripts/tools.sh valgrind    # build first
+```
 
 ### Licenses
 
