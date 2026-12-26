@@ -1,0 +1,8 @@
+#!/bin/sh
+# Regenerate autotools files from configure.ac and Makefile.am.
+set -e
+
+echo "Running autoreconf..."
+autoreconf -fiv
+
+echo "Done. Now run: ./configure && make"

@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        compiler: [cc]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          if [ "${{ matrix.compiler }}" = "cc" ]; then
+            sudo apt-get install -y build-essential cmake make
+          fi
+
+      - name: Build (make)
+        if: hashFiles('Makefile') != '' && hashFiles('configure') == ''
+        run: |
+          make CC=cc
+
+      - name: Build (cmake)
+        if: hashFiles('CMakeLists.txt') != ''
+        run: |
+          CC=${{ matrix.compiler }}
+          cmake -B build -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=c++
+          cmake --build build
+
+      - name: Build (build.sh)
+        if: hashFiles('build.sh') != ''
+        run: |
+          chmod +x build.sh
+          CC=${{ matrix.compiler }} ./build.sh

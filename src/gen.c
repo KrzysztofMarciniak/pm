@@ -33,6 +33,11 @@ void pm_config_default(pm_config *cfg)
 	copy(cfg->libc, sizeof cfg->libc, "system");
 	cfg->ci = 1;
 	cfg->lint = 1;
+	cfg->conan = 1;
+	cfg->doxygen = 1;
+	cfg->flawfinder = 1;
+	cfg->analyzer = 1;
+	cfg->valgrind = 1;
 }
 
 static int set_bool(pm_ctx *c, const char *key, int on)
@@ -170,6 +175,12 @@ int pm_config_apply(pm_ctx *c, const pm_config *cfg)
 	    set_bool(c, "HAS_LIB", strcmp(cfg->kind, "exe") != 0) ||
 	    set_bool(c, "HAS_TESTS", strcmp(cfg->test_fw, "none") != 0) ||
 	    set_bool(c, "USE_CI", cfg->ci) || set_bool(c, "USE_LINT", cfg->lint) ||
+	    set_bool(c, "USE_CONAN", cfg->conan) ||
+	    set_bool(c, "USE_DOXYGEN", cfg->doxygen) ||
+	    set_bool(c, "USE_FLAWFINDER", cfg->flawfinder) ||
+	    set_bool(c, "USE_ANALYZER", cfg->analyzer) ||
+	    set_bool(c, "USE_VALGRIND", cfg->valgrind) ||
+	    set_bool(c, "HAS_TOOLS", cfg->conan || cfg->doxygen || cfg->flawfinder || cfg->analyzer || cfg->valgrind) ||
 	    set_bool(c, "HAS_LICENSE", strcmp(cfg->license, "None") != 0) ||
 	    set_bool(c, "BUILD_MAKE", strcmp(build, "make") == 0) ||
 	    set_bool(c, "BUILD_CMAKE", strcmp(build, "cmake") == 0) ||
@@ -305,6 +316,13 @@ int pm_generate(pm_ctx *c, const pm_config *cfg, const char *dir)
 
 	TRY(emit(&g, "format.sh", "scripts/format.sh", 1));
 	TRY(emit(&g, "lint.sh", "scripts/lint.sh", 1));
+
+	if (pm_get(c, "HAS_TOOLS")[0])
+		TRY(emit(&g, "tools.sh", "scripts/tools.sh", 1));
+	if (cfg->doxygen)
+		TRY(emit(&g, "Doxyfile", "Doxyfile", 0));
+	if (cfg->conan)
+		TRY(emit(&g, "conanfile.txt", "conanfile.txt", 0));
 
 	if (strcmp(build, "make") == 0) {
 		TRY(emit(&g, "Makefile", "Makefile", 0));

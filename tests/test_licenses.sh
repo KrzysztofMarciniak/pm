@@ -1,26 +1,19 @@
 #!/bin/sh
-# Compare every licenses/* entry of a .pack against the canonical SPDX text
+# Compare every licenses/* file of a template directory against the canonical SPDX text
 # downloaded from the net. Ignores case, whitespace, punctuation and the
 # copyright/placeholder lines (those legitimately differ).
 #
-#   sh tests/test_licenses.sh [templates/default.pack]
+#   sh tests/test_licenses.sh [templates/default]
 #   LICENSE_URL=<base url> overrides the source (file:// works too).
 set -u
 
-PACK=${1:-templates/default.pack}
+DIR=${1:-templates/default}
 BASE=${LICENSE_URL:-https://raw.githubusercontent.com/spdx/license-list-data/main/text}
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/pm-lic.XXXXXX") || exit 2
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 
-[ -f "$PACK" ] || { echo "no such pack: $PACK" >&2; exit 2; }
+[ -d "$DIR" ] || { echo "no such directory: $DIR" >&2; exit 2; }
 command -v curl >/dev/null 2>&1 || { echo "curl is required" >&2; exit 2; }
-
-# local text of one license from the pack
-local_text() {
-	awk -v want="%%% licenses/$1" '
-		/^%%% / { on = ($0 == want); next }
-		on' "$PACK"
-}
 
 # SPDX file name for a pack license id (deprecated ids live under deprecated_)
 remote_name() {
@@ -45,8 +38,8 @@ normalize() {
 	tr -cs 'a-z0-9' '\n' | sed '/^$/d'
 }
 
-IDS=$(awk '/^%%% licenses\// { sub(/^%%% licenses\//, ""); print }' "$PACK")
-[ -n "$IDS" ] || { echo "no licenses/* entries in $PACK" >&2; exit 2; }
+IDS=$(ls "$DIR/licenses" 2>/dev/null)
+[ -n "$IDS" ] || { echo "no licenses in $DIR" >&2; exit 2; }
 
 pass=0 fail=0
 for id in $IDS; do
@@ -56,8 +49,7 @@ for id in $IDS; do
 		fail=$((fail + 1))
 		continue
 	fi
-	local_text "$id" > "$TMP/local"
-	normalize "$TMP/local"  > "$TMP/a"
+	normalize "$DIR/licenses/$id" > "$TMP/a"
 	normalize "$TMP/remote" > "$TMP/b"
 	if [ ! -s "$TMP/b" ]; then
 		echo "FAIL  $id  (downloaded file is empty)"

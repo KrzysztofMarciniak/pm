@@ -34,9 +34,13 @@ build/embed: tools/embed.c
 	@mkdir -p build
 	$(CC) $(STD) -O0 -o $@ $<
 
-build/gen/default_pack.c: templates/default.pack build/embed
+build/default.pack: $(shell find templates/default) tools/mkpack.sh
+	@mkdir -p build
+	sh tools/mkpack.sh templates/default > $@
+
+build/gen/default_pack.c: build/default.pack build/embed
 	@mkdir -p build/gen
-	build/embed templates/default.pack pm_default_pack > $@
+	build/embed build/default.pack pm_default_pack > $@
 
 build/gen/default_pack.o: build/gen/default_pack.c
 	$(CC) $(STD) -O2 -c $< -o $@
@@ -59,10 +63,10 @@ test: $(BIN) build/test_lib
 	sh tests/scaffold.sh ./$(BIN)
 
 add-licenses:
-	sh tools/add_licenses.sh templates/default.pack $(LICENSES)
+	sh tools/add_licenses.sh templates/default $(LICENSES)
 
 test-licenses:
-	sh tests/test_licenses.sh templates/default.pack
+	sh tests/test_licenses.sh templates/default
 
 install: all
 	install -d $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/lib/pkgconfig \
@@ -70,7 +74,7 @@ install: all
 	install -m 755 $(BIN) $(DESTDIR)$(PREFIX)/bin/pm
 	install -m 644 $(LIB) $(DESTDIR)$(PREFIX)/lib/libpm.a
 	install -m 644 include/pm/pm.h $(DESTDIR)$(PREFIX)/include/pm/pm.h
-	install -m 644 templates/default.pack $(DESTDIR)$(PREFIX)/share/pm/default.pack
+	install -m 644 build/default.pack $(DESTDIR)$(PREFIX)/share/pm/default.pack
 	printf 'prefix=%s\nName: pm\nDescription: C/C++ project scaffolding library\nVersion: 2.0.1\nCflags: -I$${prefix}/include\nLibs: -L$${prefix}/lib -lpm\n' '$(PREFIX)' \
 	  > $(DESTDIR)$(PREFIX)/lib/pkgconfig/pm.pc
 

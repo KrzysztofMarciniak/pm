@@ -1,0 +1,10 @@
+PROJECT_NAME           = "@@NAME@@"
+OUTPUT_DIRECTORY       = docs/api
+INPUT                  = include src README.md
+USE_MDFILE_AS_MAINPAGE = README.md
+RECURSIVE              = YES
+EXTRACT_ALL            = YES
+@@if IS_C@@
+OPTIMIZE_OUTPUT_FOR_C  = YES
+@@end@@
+GENERATE_LATEX         = NO

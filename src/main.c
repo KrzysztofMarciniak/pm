@@ -10,7 +10,8 @@
 enum {
 	G_NAME = 1 << 0, G_AUTHOR = 1 << 1, G_LANG = 1 << 2, G_STD = 1 << 3,
 	G_BUILD = 1 << 4, G_LICENSE = 1 << 5, G_TEST = 1 << 6, G_KIND = 1 << 7,
-	G_CC = 1 << 8, G_CI = 1 << 10, G_LINT = 1 << 11
+	G_CC = 1 << 8, G_CI = 1 << 10, G_LINT = 1 << 11,
+	G_CONAN = 1 << 12, G_DOXYGEN = 1 << 13, G_FLAWFINDER = 1 << 14, G_ANALYZER = 1 << 15, G_VALGRIND = 1 << 16
 };
 
 static void usage(FILE *o)
@@ -32,6 +33,11 @@ static void usage(FILE *o)
 	      "  -t, --test FW          none Unity cmocka criterion | Catch2 GoogleTest doctest\n"
 	      "      --ci / --no-ci     GitHub Actions workflow\n"
 	      "      --lint / --no-lint clang-format, clang-tidy, .editorconfig\n"
+	      "      --conan / --no-conan            Conan dependencies\n"
+	      "      --doxygen / --no-doxygen        Doxygen docs\n"
+	      "      --flawfinder / --no-flawfinder  flawfinder scan\n"
+	      "      --analyzer / --no-analyzer      Clang Static Analyzer\n"
+	      "      --valgrind / --no-valgrind      Valgrind memory check\n"
 	      "  -T, --template FILE    template pack (same as PM_TEMPLATE=FILE)\n"
 	      "  -y, --yes              no questions, use defaults for the rest\n"
 	      "      --dump-templates   print the active template pack and exit\n"
@@ -189,6 +195,26 @@ int main(int argc, char **argv)
 			cfg.lint = 1; given |= G_LINT;
 		} else if (!strcmp(a, "--no-lint")) {
 			cfg.lint = 0; given |= G_LINT;
+		} else if (!strcmp(a, "--conan")) {
+			cfg.conan = 1; given |= G_CONAN;
+		} else if (!strcmp(a, "--no-conan")) {
+			cfg.conan = 0; given |= G_CONAN;
+		} else if (!strcmp(a, "--doxygen")) {
+			cfg.doxygen = 1; given |= G_DOXYGEN;
+		} else if (!strcmp(a, "--no-doxygen")) {
+			cfg.doxygen = 0; given |= G_DOXYGEN;
+		} else if (!strcmp(a, "--flawfinder")) {
+			cfg.flawfinder = 1; given |= G_FLAWFINDER;
+		} else if (!strcmp(a, "--no-flawfinder")) {
+			cfg.flawfinder = 0; given |= G_FLAWFINDER;
+		} else if (!strcmp(a, "--analyzer")) {
+			cfg.analyzer = 1; given |= G_ANALYZER;
+		} else if (!strcmp(a, "--no-analyzer")) {
+			cfg.analyzer = 0; given |= G_ANALYZER;
+		} else if (!strcmp(a, "--valgrind")) {
+			cfg.valgrind = 1; given |= G_VALGRIND;
+		} else if (!strcmp(a, "--no-valgrind")) {
+			cfg.valgrind = 0; given |= G_VALGRIND;
 		} else if (!strcmp(a, "--dump-templates")) {
 			do_dump = 1;
 		} else if (!strcmp(a, "--list-templates")) {
@@ -381,6 +407,27 @@ int main(int argc, char **argv)
 	if (!(given & G_LINT) && !yes) {
 		static const char *const o[] = {"yes", "no"};
 		cfg.lint = choose("Add clang-format/clang-tidy/.editorconfig?", o, NULL, 2) == 0;
+	}
+
+	if (!(given & G_CONAN) && !yes) {
+		static const char *const o[] = {"yes", "no"};
+		cfg.conan = choose("Add Conan (dependencies)?", o, NULL, 2) == 0;
+	}
+	if (!(given & G_DOXYGEN) && !yes) {
+		static const char *const o[] = {"yes", "no"};
+		cfg.doxygen = choose("Add Doxygen (docs)?", o, NULL, 2) == 0;
+	}
+	if (!(given & G_FLAWFINDER) && !yes) {
+		static const char *const o[] = {"yes", "no"};
+		cfg.flawfinder = choose("Add flawfinder scan?", o, NULL, 2) == 0;
+	}
+	if (!(given & G_ANALYZER) && !yes) {
+		static const char *const o[] = {"yes", "no"};
+		cfg.analyzer = choose("Add Clang Static Analyzer?", o, NULL, 2) == 0;
+	}
+	if (!(given & G_VALGRIND) && !yes) {
+		static const char *const o[] = {"yes", "no"};
+		cfg.valgrind = choose("Add Valgrind memory check?", o, NULL, 2) == 0;
 	}
 
 	if (!fw_available(cfg.test_fw))

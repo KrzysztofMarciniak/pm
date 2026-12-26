@@ -69,6 +69,11 @@ typedef struct pm_config {
 	char libc[8];     /* "system" (only supported libc) */
 	int ci;
 	int lint;
+	int conan;
+	int doxygen;
+	int flawfinder;
+	int analyzer;
+	int valgrind;
 } pm_config;
 
 PM_API void pm_config_default(pm_config *cfg);
